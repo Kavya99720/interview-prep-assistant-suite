@@ -1,0 +1,149 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interview Prep Assistant — ReAct Agent</title>
+<style>
+  :root {
+    --bg: #f7f8fa; --card: #ffffff; --border: #e5e7eb; --text: #1a1a1a; --muted: #6b7280;
+    --accent: #7c3aed; --accent-hover: #6d28d9; --accent-light: #f5f3ff;
+    --success: #16a34a; --warn: #d97706; --warn-bg: #fffbeb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f0f11; --card: #1a1a1d; --border: #2a2a2e; --text: #f0f0f0; --muted: #9ca3af;
+      --accent: #a78bfa; --accent-hover: #c4b5fd; --accent-light: #2e1065; --success: #4ade80; --warn: #fbbf24; --warn-bg: #422006; }
+  }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 32px 20px 80px; }
+  .wrap { max-width: 820px; margin: 0 auto; }
+  header h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  header p { color: var(--muted); margin: 0 0 24px; font-size: 0.95rem; }
+  .badge { display: inline-block; background: var(--accent-light); color: var(--accent); font-size: 0.7rem; font-weight: 600; padding: 3px 9px; border-radius: 20px; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-bottom: 20px; }
+  input[type=text] { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); font-family: inherit; font-size: 0.9rem; background: var(--card); color: var(--text); }
+  input:focus { outline: none; border-color: var(--accent); }
+  button { padding: 9px 18px; border: none; border-radius: 8px; background: var(--accent); color: white; font-size: 0.88rem; font-weight: 500; cursor: pointer; }
+  button:hover { background: var(--accent-hover); }
+  button.secondary { background: var(--warn); }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+
+  .examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .example-chip { background: var(--accent-light); color: var(--accent); font-size: 0.78rem; padding: 5px 11px; border-radius: 20px; cursor: pointer; border: none; }
+  .example-chip:hover { opacity: 0.8; }
+
+  .run { border-top: 1px solid var(--border); padding-top: 16px; margin-top: 16px; }
+  .run-question { font-weight: 600; margin-bottom: 10px; }
+  .step { display: flex; gap: 10px; margin-bottom: 8px; align-items: flex-start; }
+  .step-icon { flex-shrink: 0; width: 22px; text-align: center; }
+  .step-body { font-size: 0.88rem; line-height: 1.5; }
+  .step-label { font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
+  .step-thought .step-label { color: var(--accent); }
+  .step-observation { background: var(--bg); border-radius: 6px; padding: 6px 10px; margin-top: 2px; }
+  .final-answer { background: var(--accent-light); border-radius: 8px; padding: 12px 14px; margin-top: 10px; font-size: 0.92rem; }
+  .final-answer .step-label { color: var(--success); }
+
+  .approval-box { background: var(--warn-bg); border: 1px solid var(--warn); border-radius: 8px; padding: 14px; margin-top: 10px; }
+  .approval-box .step-label { color: var(--warn); }
+  .approval-box p { margin: 6px 0 0; font-size: 0.88rem; }
+
+  .spinner { display: inline-block; width: 13px; height: 13px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🤖 Interview Prep Assistant <span class="badge">REACT AGENT</span></h1>
+    <p>Ask a question — the agent thinks, picks a tool, observes the result, and repeats until it can answer. Sensitive actions pause for your approval.</p>
+  </header>
+
+  <div class="card">
+    <div class="btn-row">
+      <input type="text" id="question" placeholder="e.g. What is 340 * 12?" onkeydown="if(event.key==='Enter') ask()">
+      <button onclick="ask()">Run agent</button>
+    </div>
+    <div class="examples">
+      <button class="example-chip" onclick="fillAndAsk('What is 340 * 12?')">Calculator</button>
+      <button class="example-chip" onclick="fillAndAsk('What is the time complexity of binary search?')">Complexity lookup</button>
+      <button class="example-chip" onclick="fillAndAsk('Calculate my CGPA for 9,4;8,3;9.5,4')">CGPA</button>
+      <button class="example-chip" onclick="fillAndAsk('Am I eligible with cgpa 8.32, min required 7.5?')">Eligibility (needs approval)</button>
+      <button class="example-chip" onclick="fillAndAsk('Check my resume length: Built a churn prediction model using Python and scikit-learn, achieving 85% accuracy.')">Resume length</button>
+    </div>
+    <p style="font-size:0.78rem;color:var(--muted);margin:8px 0 0;">Clicking an example replaces anything typed above and runs it immediately.</p>
+  </div>
+
+  <div id="runsLog"></div>
+</div>
+
+<script>
+function fillAndAsk(q) {
+  document.getElementById("question").value = q;
+  ask();
+}
+
+function stepHtml(step) {
+  return `
+    <div class="step">
+      <div class="step-icon">🔧</div>
+      <div class="step-body">
+        <div class="step-label">Action: ${step.action}</div>
+        <div>Input: <code>${step.action_input}</code></div>
+        <div class="step-observation">${step.observation}</div>
+      </div>
+    </div>`;
+}
+
+async function runQuery(question, approvedTools, container) {
+  const res = await fetch("/api/agent/run", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({question, approved_tools: approvedTools})
+  });
+  const data = await res.json();
+
+  let html = (data.trajectory || []).map(stepHtml).join("");
+
+  if (data.status === "awaiting_approval") {
+    html += `
+      <div class="approval-box">
+        <div class="step-label">⏸ Approval required</div>
+        <p>${data.message}</p>
+        <div class="btn-row">
+          <button onclick="approveAndRerun('${question.replace(/'/g, "\\'")}', '${data.pending_tool}', this)">Approve & continue</button>
+        </div>
+      </div>`;
+  } else if (data.status === "completed") {
+    html += `<div class="final-answer"><div class="step-label">Final Answer</div>${data.answer}</div>`;
+  } else {
+    html += `<div class="final-answer" style="color:#dc2626">Stopped: ${data.status}</div>`;
+  }
+
+  container.innerHTML = html;
+}
+
+async function approveAndRerun(question, tool, btn) {
+  const container = btn.closest(".run").querySelector(".run-steps");
+  container.innerHTML = '<span class="spinner"></span>Continuing...';
+  await runQuery(question, [tool], container);
+}
+
+async function ask() {
+  const input = document.getElementById("question");
+  const question = input.value.trim();
+  if (!question) return;
+
+  const log = document.getElementById("runsLog");
+  const run = document.createElement("div");
+  run.className = "card run";
+  run.innerHTML = `<div class="run-question">${question}</div><div class="run-steps"><span class="spinner"></span>Thinking...</div>`;
+  log.prepend(run);
+  input.value = "";
+
+  const container = run.querySelector(".run-steps");
+  await runQuery(question, [], container);
+}
+</script>
+</body>
+</html>
+
