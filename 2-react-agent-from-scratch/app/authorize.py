@@ -1,11 +1,3 @@
-"""
-Step: Authorize a Tool Call
-Permission gate between parsing and dispatch: confirms the tool is
-registered, required arguments are present, and approval has been
-granted for actions marked as approval-required.
-"""
-
-
 def authorize_tool_call(tool_name: str, arguments: dict, policies: dict, approved: bool) -> dict:
     """
     Returns: {"allowed": bool, "reason": str, "missing": list[str]}

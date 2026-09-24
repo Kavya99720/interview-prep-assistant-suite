@@ -1,9 +1,3 @@
-"""
-Step: Validate Citations Against Retrieved Evidence
-Reads bracketed ids from a generated answer and validates each one
-against the retrieved source ids. Rejects with a standard abstention
-object if the answer is empty, uncited, or cites an unknown id.
-"""
 import re
 
 CITATION_PATTERN = re.compile(r"\[([A-Za-z0-9][A-Za-z0-9_-]*)\]")

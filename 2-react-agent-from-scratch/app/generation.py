@@ -1,11 +1,4 @@
-﻿"""
-Generates the next ReAct step (Thought/Action/Action Input, or
-Thought/Final Answer) using a real LLM (Groq), so the agent genuinely
-reasons about which tool to use rather than picking one via keyword
-matching. Falls back to a rule-based decision maker if GROQ_API_KEY is
-not set, so the agent still works with zero API keys for quick demos.
-"""
-import os
+﻿import os
 import re
 
 SYSTEM_PROMPT_TEMPLATE = """You are a placement and interview-prep assistant agent.
@@ -79,7 +72,7 @@ def _rule_based_fallback(scratchpad: str) -> str:
     question = scratchpad.split("Question:", 1)[-1].strip()
     q = question.lower()
 
-    if "complexity" in q or "big o" in q or "time complexity" in q:
+    if any(kw in q for kw in ["complexity", "big o", "time complexity", "worst case", "best case", "average case", "runtime"]):
         match = re.search(r"(?:of|for)\s+([a-z ]+?)(?:\?|$)", q)
         arg = match.group(1).strip() if match else q
         return f"Thought: I need to look up algorithm complexity.\nAction: complexity_lookup\nAction Input: {arg}"
@@ -91,8 +84,10 @@ def _rule_based_fallback(scratchpad: str) -> str:
         return f"Thought: I need to calculate CGPA.\nAction: calculate_cgpa\nAction Input: {arg}"
     if "eligib" in q:
         numbers = re.findall(r"\d+\.?\d*", question)
-        arg = f"{numbers[0]},{numbers[1]}" if len(numbers) >= 2 else "0,0"
-        return f"Thought: I need to check eligibility.\nAction: check_eligibility\nAction Input: {arg}"
+        if len(numbers) >= 2:
+            arg = f"{numbers[0]},{numbers[1]}"
+            return f"Thought: I need to check eligibility.\nAction: check_eligibility\nAction Input: {arg}"
+        return "Thought: I don't have enough information.\nFinal Answer: I need both your CGPA and the minimum required CGPA to check eligibility."
     if any(op in question for op in ["+", "-", "*", "/"]):
         match = re.search(r"[-+*/0-9. ]{3,}", question)
         arg = match.group().strip() if match else question

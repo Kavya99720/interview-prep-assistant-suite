@@ -1,11 +1,3 @@
-"""
-Step: Evaluate an Agent Trajectory
-Compares the actual tool-call sequence against an expected path,
-either requiring an exact match (strict) or an in-order subsequence
-match (ordered_subset), plus a separate step-budget check.
-"""
-
-
 def _calls_equal(a: dict, b: dict) -> bool:
     return a["action"] == b["action"] and a["action_input"] == b["action_input"]
 

@@ -1,9 +1,4 @@
-﻿"""
-AI Placement & Interview Prep Assistant — ReAct Agent API
-Run with: uvicorn app.main:app --reload
-Then open http://127.0.0.1:8000/ for the web UI, or /docs for the Swagger demo.
-"""
-from fastapi import FastAPI
+﻿from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from dotenv import load_dotenv

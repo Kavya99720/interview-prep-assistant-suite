@@ -1,8 +1,3 @@
-"""
-Step: Parse a ReAct Step
-Turns raw model text into a predictable structure: either an action
-(tool_name + tool_input) or a finish (final_answer).
-"""
 import re
 
 

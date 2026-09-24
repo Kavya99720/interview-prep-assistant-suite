@@ -1,8 +1,3 @@
-"""
-Step: Create Searchable Chunk Embeddings
-Turns per-token vectors into one searchable vector per chunk via
-masked mean pooling (ignoring padding tokens) + L2 normalization.
-"""
 import math
 
 

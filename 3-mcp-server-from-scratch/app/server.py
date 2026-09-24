@@ -1,20 +1,10 @@
-"""
-MCP server core for the Interview Prep Assistant.
-Exposes tools (search_notes, get_company_info) and a resource
-(interview prep policies/notes) over JSON-RPC 2.0, following the same
-primitives verified in app/protocol.py, tools.py, validation.py,
-dispatch.py, resources.py.
-"""
-import json
+﻿import json
 
-from app.protocol import build_request
 from app.tools import build_tool_descriptor
 from app.validation import validate_arguments
 
 PROTOCOL_VERSION = "2026-07-28"
 SERVER_INFO = {"name": "interview-prep-mcp", "version": "1.0.0"}
-
-# --- Application data ---------------------------------------------------
 
 PREP_NOTES = {
     "dsa": "Binary search runs in O(log n). Hash maps give O(1) average lookup. "
@@ -111,8 +101,6 @@ def call_tool(name: str, arguments: dict) -> dict:
         "isError": False,
     }
 
-
-# --- JSON-RPC envelope ---------------------------------------------------
 
 def success(request_id, result: dict) -> dict:
     return {"jsonrpc": "2.0", "id": request_id, "result": result}

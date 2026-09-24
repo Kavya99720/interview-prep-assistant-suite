@@ -1,9 +1,3 @@
-"""
-Step: Split Documents into Retrieval Chunks
-Fixed-size word windows with overlap so facts near a boundary aren't lost.
-"""
-
-
 def chunk_document(text: str, chunk_size: int, overlap: int) -> list[str]:
     """
     Returns: normalized overlapping text chunks

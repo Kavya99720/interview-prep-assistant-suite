@@ -1,10 +1,3 @@
-"""
-Step: Read an MCP Resource
-Resolves a resource URI against a registry, returning its contents
-with MIME type, or an empty result if the URI is unknown.
-"""
-
-
 def read_resource(uri: str, resources: dict) -> dict:
     """
     Returns: {"found": bool, "contents": [{"uri", "mimeType", "text"}] or []}

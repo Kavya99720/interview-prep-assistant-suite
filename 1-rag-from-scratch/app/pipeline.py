@@ -1,15 +1,4 @@
-﻿"""
-Combines the 6 verified primitives into an ingest + query pipeline.
-
-Uses TF-IDF-backed embeddings for retrieval, chosen deliberately over
-a hashing-trick + embed_chunks() approach that was tried and measured
-to perform worse (see TESTING_NOTES.md) - TF-IDF's word-weighting
-gives much better retrieval discrimination and correct out-of-scope
-abstention than averaging random per-word hash vectors. app/embeddings.py
-(masked mean pooling) is still fully implemented and verified against
-TensorTonic's own test cases; it's just not the embedding path used
-live, since it measurably underperformed here.
-"""
+﻿
 import re
 from sklearn.feature_extraction.text import TfidfVectorizer
 import numpy as np

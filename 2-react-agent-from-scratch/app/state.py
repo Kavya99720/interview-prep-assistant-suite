@@ -1,11 +1,3 @@
-"""
-Step: Advance the Agent State
-Records each action+observation into both the scratchpad (for the next
-model turn) and the trajectory (structured, for engineers/evaluation).
-A final step marks the run completed instead.
-"""
-
-
 def advance_state(state: dict, step: dict, observation) -> dict:
     """
     Returns: a new state dict (input state is never mutated).

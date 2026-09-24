@@ -1,8 +1,3 @@
-"""
-Step: Retrieve the Most Relevant Chunks
-Ranks chunks by cosine similarity to the query embedding and returns
-the top-k, preserving original order on tied scores.
-"""
 import math
 
 

@@ -1,9 +1,3 @@
-"""
-Step: Validate Tool Arguments
-Checks a tool call's arguments against its declared inputSchema:
-missing required fields, undeclared fields, and type mismatches.
-"""
-
 _TYPE_CHECKS = {
     "string": lambda v: isinstance(v, str),
     "number": lambda v: isinstance(v, (int, float)) and not isinstance(v, bool),

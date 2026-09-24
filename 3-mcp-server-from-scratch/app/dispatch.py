@@ -1,10 +1,3 @@
-"""
-Step: Dispatch an MCP Tool Call
-Routes a validated tool call to its registered function and wraps the
-result in the MCP text-content shape. Unknown tools return isError=true.
-"""
-
-
 def dispatch_tool_call(name: str, arguments: dict, documents: dict, orders: dict) -> dict:
     """
     Returns: {"isError": bool, "content": [{"type": "text", "text": str}]}

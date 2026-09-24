@@ -1,11 +1,4 @@
-﻿"""
-Generates a grounded answer from retrieved context using a real LLM
-(Groq — free tier, fast, matches the stack used in other portfolio
-projects). Falls back to extractive answering if GROQ_API_KEY is not
-set, so the pipeline still works with zero API keys for quick demos.
-"""
-import os
-
+﻿import os
 
 def generate_answer(question: str, context: str, citation_map: dict) -> str:
     api_key = os.getenv("GROQ_API_KEY")

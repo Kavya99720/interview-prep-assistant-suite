@@ -1,10 +1,4 @@
-﻿"""
-AI Placement & Interview Prep Assistant — MCP Server API
-Run with: uvicorn app.main:app --reload
-Then open http://127.0.0.1:8000/ for the web UI (an MCP client console),
-or /docs for the Swagger demo.
-"""
-from fastapi import FastAPI
+﻿from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from typing import Any

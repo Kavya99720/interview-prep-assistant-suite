@@ -1,8 +1,4 @@
-﻿"""
-Extracts plain text from uploaded files so it can be ingested into RAG.
-Supports .txt, .pdf, .docx.
-"""
-import io
+﻿import io
 
 
 def extract_text(filename: str, content: bytes) -> str:

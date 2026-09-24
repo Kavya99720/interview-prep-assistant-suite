@@ -1,18 +1,4 @@
-﻿"""
-ReAct agent runtime for the Interview Prep Assistant.
-
-Wires together all 6 verified primitives into a live agent:
-- generation.generate_step() decides the next Thought/Action (LLM-driven,
-  with a rule-based fallback when no API key is set)
-- parser.parse_step() turns that text into a structured decision
-- policies.POLICIES + authorize_tool_call() gate execution before dispatch
-- dispatch.TOOL_REGISTRY-style tools actually execute
-- state.advance_state() records the scratchpad + trajectory
-- The loop below mirrors run_react_loop's contract, but calls a live
-  decision-maker each turn instead of replaying a fixed steps list
-  (the same pattern TensorTonic's own capstone used for run_support_agent).
-"""
-from app.parser import parse_step
+﻿from app.parser import parse_step
 from app.dispatch import calculator, lookup
 from app.state import advance_state
 from app.authorize import authorize_tool_call
@@ -35,6 +21,8 @@ def check_eligibility(action_input: str) -> str:
     try:
         cgpa_str, min_str = action_input.split(",")
         cgpa, minimum = float(cgpa_str), float(min_str)
+        if minimum <= 0:
+            return "Invalid input: minimum required CGPA must be greater than 0."
         return "eligible" if cgpa >= minimum else "not_eligible"
     except Exception:
         return "Invalid input format. Use 'cgpa,min_required'"

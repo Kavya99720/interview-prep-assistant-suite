@@ -1,12 +1,3 @@
-"""
-Step: Run the ReAct Loop
-Wires parsing + dispatch + state together into a bounded control loop:
-inspect at most max_steps decisions, stop on final answer, dispatch
-tools for action steps, bail on malformed steps, and report max_steps
-if the budget runs out first.
-"""
-
-
 def run_react_loop(steps: list, max_steps: int, tools: dict) -> dict:
     """
     Returns: {"status": "completed"|"max_steps"|"invalid_step",

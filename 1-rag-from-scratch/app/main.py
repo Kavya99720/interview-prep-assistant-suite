@@ -1,8 +1,4 @@
-﻿"""
-AI Placement & Interview Prep Assistant — RAG API
-Run with: uvicorn app.main:app --reload
-Then open http://127.0.0.1:8000/ for the web UI, or /docs for the Swagger demo.
-"""
+﻿
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
