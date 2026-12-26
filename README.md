@@ -73,7 +73,7 @@ Nothing here uses an LLM. Evaluation figures are copied from the results files u
 |---|---|
 | Test suite | 160 passed (RAG 35, agent 72, MCP 49 including 2 real-client, e2e question files 4) |
 | End-to-end evaluation | run once on dev and once on heldout (eval/e2e/results/) |
-| CI | not yet run |
+| CI | passed on GitHub Actions (Python 3.13) after the merge of the single-application PR |
 | LLM modes (RAG answers, agent steps) | not yet run |
 | Docker | not yet run |
 
