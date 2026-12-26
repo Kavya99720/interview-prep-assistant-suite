@@ -1,0 +1,11 @@
+Operating systems notes from the Sample Analytics study group.
+
+A process has its own address space, while threads inside one process share memory. That sharing makes communication between threads cheap but also makes race conditions possible.
+
+A mutex allows only one thread into a critical section at a time, and the thread that locked it must be the one to unlock it. A semaphore keeps a counter and can admit several threads at once.
+
+Virtual memory gives each process the illusion of a large contiguous address space. When a program touches a page that is not in physical memory, a page fault occurs and the operating system loads it from disk.
+
+Thrashing is the state where the system spends more time swapping pages than doing useful work. Reducing the number of running processes is the standard remedy.
+
+Round robin scheduling gives each ready process a fixed time slice in turn, which keeps response time predictable.

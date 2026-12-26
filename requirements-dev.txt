@@ -1,0 +1,5 @@
+-r requirements.txt
+pytest==9.2.0
+httpx==0.29.0
+# The official MCP SDK, used only by tests/mcp_server/test_real_client.py as a real client.
+mcp==2.4.1

@@ -1,0 +1,22 @@
+[
+  {"id": "d01", "split": "dev", "question": "What is 128 + 256?", "expected_calls": [{"action": "calculator", "action_input": "128 + 256"}]},
+  {"id": "d02", "split": "dev", "question": "Please work out 45 * 18.", "expected_calls": [{"action": "calculator", "action_input": "45 * 18"}]},
+  {"id": "d03", "split": "dev", "question": "What is the time complexity of merge sort?", "expected_calls": [{"action": "complexity_lookup", "action_input": "merge sort"}]},
+  {"id": "d04", "split": "dev", "question": "How expensive is bubble sort in Big O terms?", "expected_calls": [{"action": "complexity_lookup", "action_input": "bubble sort"}]},
+  {"id": "d05", "split": "dev", "question": "Calculate my CGPA for 8,4;9,3;7,2", "expected_calls": [{"action": "calculate_cgpa", "action_input": "8,4;9,3;7,2"}]},
+  {"id": "d06", "split": "dev", "question": "Ravi Sample scored 9,3;8,4 this term. What is the CGPA?", "expected_calls": [{"action": "calculate_cgpa", "action_input": "9,3;8,4"}]},
+  {"id": "d07", "split": "dev", "question": "Am I eligible with cgpa 8.1, min required 7.0?", "expected_calls": [{"action": "check_eligibility", "action_input": "8.1,7.0"}]},
+  {"id": "d08", "split": "dev", "question": "The cutoff at Example Robotics is 7.5 and my CGPA is 8.0. Am I eligible?", "expected_calls": [{"action": "check_eligibility", "action_input": "8.0,7.5"}]},
+  {"id": "d09", "split": "dev", "question": "Is this resume too long: Built a library booking app with Flask and SQLite.", "expected_calls": [{"action": "check_resume_length", "action_input": "Built a library booking app with Flask and SQLite."}]},
+  {"id": "d10", "split": "dev", "question": "How should I prepare for a group discussion?", "expected_calls": []},
+  {"id": "h01", "split": "heldout", "question": "Calculate 15 * 12 + 30", "expected_calls": [{"action": "calculator", "action_input": "15 * 12 + 30"}]},
+  {"id": "h02", "split": "heldout", "question": "What is 1000 / 8?", "expected_calls": [{"action": "calculator", "action_input": "1000 / 8"}]},
+  {"id": "h03", "split": "heldout", "question": "What is the time complexity of quick sort?", "expected_calls": [{"action": "complexity_lookup", "action_input": "quick sort"}]},
+  {"id": "h04", "split": "heldout", "question": "Is hash table search fast? Tell me its big O", "expected_calls": [{"action": "complexity_lookup", "action_input": "hash table search"}]},
+  {"id": "h05", "split": "heldout", "question": "My grades are 10,4;8,3;9,3, what is my CGPA?", "expected_calls": [{"action": "calculate_cgpa", "action_input": "10,4;8,3;9,3"}]},
+  {"id": "h06", "split": "heldout", "question": "Compute the CGPA for 9,4;7,3", "expected_calls": [{"action": "calculate_cgpa", "action_input": "9,4;7,3"}]},
+  {"id": "h07", "split": "heldout", "question": "Am I eligible? My CGPA is 6.8 and the company needs 7.0", "expected_calls": [{"action": "check_eligibility", "action_input": "6.8,7.0"}]},
+  {"id": "h08", "split": "heldout", "question": "The cutoff is 7.5 and I have 8.9 CGPA, can I apply?", "expected_calls": [{"action": "check_eligibility", "action_input": "8.9,7.5"}]},
+  {"id": "h09", "split": "heldout", "question": "How many words are in this resume: Python developer with two internships and three projects.", "expected_calls": [{"action": "check_resume_length", "action_input": "Python developer with two internships and three projects."}]},
+  {"id": "h10", "split": "heldout", "question": "What is the capital of France?", "expected_calls": []}
+]

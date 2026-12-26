@@ -1,0 +1,11 @@
+Database revision sheet for the Example Robotics practice interview.
+
+An index is a separate structure that lets the database find rows without scanning the whole table. Indexes speed up reads but slow down inserts and updates, because every index must be maintained.
+
+Normalization removes repeated data. Third normal form requires that every non key column depends on the key, the whole key, and nothing but the key.
+
+A transaction has four guarantees known as ACID: atomicity, consistency, isolation and durability. Atomicity means that either every statement in the transaction takes effect or none of them do.
+
+A left join keeps every row from the left table and fills missing values from the right table with null. An inner join keeps only the rows that match on both sides.
+
+A deadlock happens when two transactions each hold a lock the other one needs. Acquiring locks in a consistent order is the usual way to prevent it.
