@@ -1,9 +1,11 @@
-﻿from app.parser import parse_step
+from app.parser import parse_step
 from app.dispatch import calculator, lookup
 from app.state import advance_state
 from app.authorize import authorize_tool_call
 from app.policies import POLICIES
-from app.generation import generate_step
+from app.generation import FALLBACK_MODE, LLM_MODE, generate_step
+from app import approvals
+from app.complexities import COMPLEXITIES
 
 
 def calculate_cgpa(action_input: str) -> str:
@@ -38,20 +40,6 @@ def check_resume_length(action_input: str) -> str:
 
 
 def complexity_lookup(action_input: str) -> str:
-    COMPLEXITIES = {
-        "binary search": "O(log n)",
-        "linear search": "O(n)",
-        "bubble sort": "O(n^2)",
-        "merge sort": "O(n log n)",
-        "quick sort": "O(n log n) average, O(n^2) worst case",
-        "hash map lookup": "O(1) average",
-        "hash map": "O(1) average",
-        "hash search": "O(1) average",
-        "hash table search": "O(1) average",
-        "hashtable": "O(1) average",
-        "array access": "O(1)",
-        "binary tree search": "O(log n) balanced, O(n) worst case",
-    }
     key = action_input.strip().lower()
     return COMPLEXITIES.get(key, f"No complexity data for: {key}")
 
@@ -66,39 +54,76 @@ TOOLS = {
 }
 
 
-def run_agent(question: str, max_steps: int = 5, approved_tools: list[str] = None) -> dict:
-    approved_tools = approved_tools or []
-    state = {"status": "running", "scratchpad": f"Question: {question}", "trajectory": [], "final_answer": None}
+def run_agent(question: str, max_steps: int = 5, approval_id: str | None = None) -> dict:
+    """
+    Runs the loop until a final answer, the step limit, or a gated tool.
 
-    for _ in range(max_steps):
-        model_reply = generate_step(state["scratchpad"])
+    With approval_id, resumes the paused run and executes exactly the stored
+    tool and input; the step limit of the original run applies.
+    Raises approvals.ApprovalError if the id cannot be used for this question.
+    """
+    if approval_id is None:
+        state = {"status": "running", "scratchpad": f"Question: {question}", "trajectory": [], "final_answer": None}
+        approved: set = set()
+        used_fallback = False
+    else:
+        record = approvals.redeem(approval_id, question)
+        state, max_steps, used_fallback = record["state"], record["max_steps"], record["used_fallback"]
+        decision = record["decision"]
+        call = (decision["action"], decision["action_input"])
+        approved = record["approved"] | {call}
+        state = advance_state(state, decision, TOOLS[call[0]](call[1]))
+
+    def finish(status: str, answer, **extra) -> dict:
+        return {
+            "status": status,
+            "answer": answer,
+            "trajectory": state["trajectory"],
+            "mode": FALLBACK_MODE if used_fallback else LLM_MODE,
+            **extra,
+        }
+
+    while len(state["trajectory"]) < max_steps:
+        model_reply, mode = generate_step(state["scratchpad"])
+        used_fallback = used_fallback or mode == FALLBACK_MODE
         decision = parse_step(model_reply)
 
         if decision["final_answer"] is not None:
             state = advance_state(state, decision, None)
-            return {"status": "completed", "answer": state["final_answer"], "trajectory": state["trajectory"]}
+            return finish("completed", state["final_answer"])
 
         action = decision["action"]
         action_input = decision["action_input"]
 
         if action is None:
-            return {"status": "completed", "answer": model_reply.strip(), "trajectory": state["trajectory"]}
+            return finish("completed", model_reply.strip())
 
         auth = authorize_tool_call(
             action,
             {"action_input": action_input},
             POLICIES,
-            approved=(action in approved_tools),
+            approved=(action, action_input) in approved,
         )
 
         if not auth["allowed"] and auth["reason"] == "approval_required":
-            return {
-                "status": "awaiting_approval",
-                "pending_tool": action,
-                "pending_input": action_input,
-                "message": f"'{action}' requires approval before it can run. Re-submit with approved_tools=['{action}'] to proceed.",
-                "trajectory": state["trajectory"],
-            }
+            new_id = approvals.create(
+                question,
+                decision,
+                state=state,
+                max_steps=max_steps,
+                used_fallback=used_fallback,
+                approved=approved,
+            )
+            return finish(
+                "awaiting_approval",
+                None,
+                approval_id=new_id,
+                pending_tool=action,
+                pending_input=action_input,
+                expires_in_seconds=approvals.TTL_SECONDS,
+                message=f"'{action}' with input '{action_input}' requires approval. "
+                        "Re-submit the same question with this approval_id.",
+            )
 
         if not auth["allowed"]:
             observation = f"Blocked: {auth['reason']}"
@@ -108,4 +133,4 @@ def run_agent(question: str, max_steps: int = 5, approved_tools: list[str] = Non
 
         state = advance_state(state, decision, observation)
 
-    return {"status": "max_steps", "answer": None, "trajectory": state["trajectory"]}
+    return finish("max_steps", None)

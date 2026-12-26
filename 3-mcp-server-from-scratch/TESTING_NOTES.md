@@ -30,7 +30,7 @@ stays correct if the validator is ever refactored.
 
 ## Unlike the RAG and ReAct Agent projects
 
-No implementation bug was found in this project during manual
+No implementation bug was found in this project during the original manual
 end-to-end testing (protocol/JSON-RPC logic is more mechanical and
 had fewer places for silent failures than natural-language parsing
 did in the ReAct agent, or filename-derived ids did in RAG). The test
@@ -44,3 +44,11 @@ resources) rather than to document a fix.
 pip install -r requirements.txt pytest
 pytest tests/ -v
 ```
+
+## Found by reading the official SDK client (mcp 2.2 source)
+
+The earlier tests only checked the server against itself, so they missed that
+the SDK client would have rejected it at initialize: the protocol version was
+one the handshake cannot negotiate, and capabilities were booleans instead of
+objects. Notifications were also answered with errors. See
+real_client/test_real_client.py (2 passed).

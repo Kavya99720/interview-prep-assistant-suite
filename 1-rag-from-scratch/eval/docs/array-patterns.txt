@@ -1,0 +1,9 @@
+Array interview patterns at the fictional Lumen Study Circle.
+
+The two pointer technique places one index at each end of a sorted array and moves them toward each other. It solves pair sum problems in linear time without extra memory. Before using it, confirm with the interviewer that the input is sorted, or sort it first and mention the extra cost.
+
+A sliding window keeps a running range over the array. Grow the right edge to include new elements, then shrink the left edge while the window breaks the rule. This suits longest substring and maximum sum subarray questions of fixed or variable length.
+
+Prefix sums store the total of all earlier elements, so any range total is found with one subtraction. Build the prefix array once and reuse it for many range queries.
+
+In the circle's mock rounds, candidates are asked to state a brute force answer first and only then improve it. Silent coding is marked down because the reviewer cannot follow the reasoning.

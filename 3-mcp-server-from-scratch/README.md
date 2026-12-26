@@ -1,42 +1,59 @@
-﻿# MCP Server from Scratch - Interview Prep Assistant
+# MCP Server from Scratch - Interview Prep Assistant
 
-A Model Context Protocol server built from scratch: JSON-RPC request envelopes, tool descriptors with JSON Schema, argument validation, tool dispatch, and resource reads.
+A small Model Context Protocol server written without an MCP server library: JSON-RPC handling, tool descriptors with JSON Schema, argument validation, tool dispatch, and resource reads.
 
-Tools: search_notes, get_company_info. Resource: prep://notes/all.
+Tools: search_notes, get_company_info (fictional companies only). Resource: prep://notes/all.
 
 ## Running it
 
-pip install -r requirements.txt
-uvicorn app.main:app --reload
+    pip install -r requirements.txt
 
-Open http://127.0.0.1:8000/ for an MCP client console. It walks through initialize, discovering tools and resources, calling a tool, and reading a resource, showing the raw request and response at each step. Or use /docs for Swagger.
+stdio server, for an MCP client that launches it as a subprocess (run from this folder):
+
+    python -m app.stdio_server
+
+HTTP console:
+
+    uvicorn app.main:app --reload
+
+Open http://127.0.0.1:8000/. It walks through initialize, discovery, a tool call and a resource read, showing each raw request and response. Or use /docs.
+
+The HTTP endpoints (POST /mcp/initialize, /mcp/tools/list, /mcp/tools/call, /mcp/resources/list, /mcp/resources/read) exist for the console. They are **not** the MCP Streamable HTTP transport, so do not point an MCP client at them.
+
+## What a real client has been shown to do
+
+The real-client test was run and pytest reported **2 passed**. real_client/test_real_client.py starts the stdio server with the official MCP Python SDK client (mcp 2.x) and checks: initialize, ping, list tools, call get_company_info, list resources, read prep://notes/all, an invalid argument returned as a tool error, and an unknown tool raised as a protocol error.
+
+This covers that SDK client over stdio only. Claude Desktop, other clients and the HTTP endpoints have not been tried as MCP connections. The main suite (tests/) is not yet run.
+
+Run it in a separate virtual environment, because mcp conflicts with the FastAPI pins:
+
+    python -m venv .venv-client
+    .venv-client\Scripts\python -m pip install -r requirements-dev.txt
+    .venv-client\Scripts\python -m pytest -q real_client
+
+On macOS or Linux use .venv-client/bin/python.
+
+## Protocol scope
+
+- Handshake revisions 2024-11-05 to 2025-11-25. The stateless 2026-07-28 revision (server/discover) is not implemented.
+- Methods: initialize, ping, tools/list, tools/call, resources/list, resources/read. Notifications are accepted and ignored.
+- No prompts, resource templates, subscriptions, pagination or logging.
+- initialize is not enforced before other methods.
 
 ## Tests
 
-pytest tests/ -v
+    python -m pytest -q
 
-31 tests: 19 on the individual primitives, 12 through the actual FastAPI app. See TESTING_NOTES.md.
-
-## Endpoints (JSON-RPC 2.0 over HTTP)
-
-- POST /mcp/initialize
-- POST /mcp/tools/list
-- POST /mcp/tools/call
-- POST /mcp/resources/list
-- POST /mcp/resources/read
+This runs tests/ only, not real_client/.
 
 ## Code layout
 
 app/ folder contains:
-- protocol.py - request envelope builder
+- server.py - routing, tools, resources
+- stdio_server.py - stdio transport
+- main.py - FastAPI app for the web console
 - tools.py - tool descriptor builder
 - validation.py - argument validation
-- dispatch.py - tool dispatch plus content blocks
-- resources.py - resource reads
-- server.py - routing, tools, resources
-- main.py - FastAPI app that also serves the UI
-- static/index.html - the web UI
-
-## Example
-
-curl -X POST http://127.0.0.1:8000/mcp/tools/call -H "Content-Type: application/json" -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"search_notes\",\"arguments\":{\"query\":\"dsa\"}}}"
+- static/index.html - the web console
+- protocol.py, dispatch.py, resources.py - teaching primitives with their own tests; the server does not call them

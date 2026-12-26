@@ -1,4 +1,4 @@
-﻿"""
+"""
 Test suite for the ReAct agent's tools and control loop.
 
 Includes regression tests for real bugs found during development:
@@ -95,15 +95,13 @@ class TestAgentLoop:
         assert result["answer"] == "4080"
 
     def test_eligibility_natural_language_regression(self):
-        pending = run_agent("Am I eligible with cgpa 8.32, min required 7.5?")
+        question = "Am I eligible with cgpa 8.32, min required 7.5?"
+        pending = run_agent(question)
         assert pending["status"] == "awaiting_approval"
         assert pending["pending_tool"] == "check_eligibility"
         assert pending["pending_input"] == "8.32,7.5"
 
-        result = run_agent(
-            "Am I eligible with cgpa 8.32, min required 7.5?",
-            approved_tools=["check_eligibility"],
-        )
+        result = run_agent(question, approval_id=pending["approval_id"])
         assert result["status"] == "completed"
         assert result["answer"] == "eligible"
         step = result["trajectory"][0]
@@ -133,10 +131,9 @@ class TestAuthorizationGating:
         assert result["trajectory"] == []
 
     def test_approved_gated_tool_executes(self):
-        result = run_agent(
-            "Am I eligible with cgpa 9.0, min required 7.0?",
-            approved_tools=["check_eligibility"],
-        )
+        question = "Am I eligible with cgpa 9.0, min required 7.0?"
+        pending = run_agent(question)
+        result = run_agent(question, approval_id=pending["approval_id"])
         assert result["status"] == "completed"
         assert result["answer"] == "eligible"
 
@@ -149,8 +146,8 @@ class TestAuthorizationGating:
 class TestUnparseableModelReply:
     def test_unparseable_reply_becomes_final_answer(self, monkeypatch):
         replies = iter([
-            "Thought: I need to calculate.\nAction: calculator\nAction Input: 340 * 12",
-            "The product of 340 and 12 is 4,080.",
+            ("Thought: I need to calculate.\nAction: calculator\nAction Input: 340 * 12", "llm"),
+            ("The product of 340 and 12 is 4,080.", "llm"),
         ])
         monkeypatch.setattr("app.agent.generate_step", lambda scratchpad: next(replies))
 

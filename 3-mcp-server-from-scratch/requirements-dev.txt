@@ -1,0 +1,4 @@
+# For the real-client test only. Install into its OWN virtual environment:
+# mcp needs newer pydantic, uvicorn and starlette than requirements.txt pins.
+mcp>=2.2,<3
+pytest==8.3.3

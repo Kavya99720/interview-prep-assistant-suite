@@ -65,3 +65,10 @@ test starts from a clean slate regardless of execution order.
 pip install -r requirements.txt pytest
 pytest tests/ -v
 ```
+
+## Found on code review (tests added, not tied to a user report)
+
+- `overlap >= chunk_size` made the chunking loop never advance. Now rejected.
+- Text made only of stop words crashed the vectorizer with a 500. Now a 400.
+- `/api/rag/evaluate` crashed when nothing was ingested. Now a 409.
+- Two sources whose names differ only in punctuation shared chunk ids. Now suffixed.

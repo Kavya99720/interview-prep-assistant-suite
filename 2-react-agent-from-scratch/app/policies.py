@@ -1,4 +1,4 @@
-﻿POLICIES = {
+POLICIES = {
     "calculator": {
         "required_fields": ["action_input"],
         "requires_approval": False,

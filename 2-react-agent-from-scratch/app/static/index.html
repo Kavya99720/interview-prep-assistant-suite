@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -22,7 +22,7 @@
   .badge { display: inline-block; background: var(--accent-light); color: var(--accent); font-size: 0.7rem; font-weight: 600; padding: 3px 9px; border-radius: 20px; }
 
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-bottom: 20px; }
-  input[type=text] { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); font-family: inherit; font-size: 0.9rem; background: var(--card); color: var(--text); }
+  input[type=text], input[type=password] { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); font-family: inherit; font-size: 0.9rem; background: var(--card); color: var(--text); }
   input:focus { outline: none; border-color: var(--accent); }
   button { padding: 9px 18px; border: none; border-radius: 8px; background: var(--accent); color: white; font-size: 0.88rem; font-weight: 500; cursor: pointer; }
   button:hover { background: var(--accent-hover); }
@@ -74,6 +74,10 @@
     <p style="font-size:0.78rem;color:var(--muted);margin:8px 0 0;">Clicking an example replaces anything typed above and runs it immediately.</p>
   </div>
 
+  <div class="card">
+    <input type="password" id="apiKey" placeholder="API key (leave empty if the server runs with ALLOW_NO_AUTH=true)" autocomplete="off">
+  </div>
+
   <div id="runsLog"></div>
 </div>
 
@@ -83,24 +87,42 @@ function fillAndAsk(q) {
   ask();
 }
 
+function esc(value) {
+  return String(value).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+}
+
 function stepHtml(step) {
   return `
     <div class="step">
       <div class="step-icon">🔧</div>
       <div class="step-body">
-        <div class="step-label">Action: ${step.action}</div>
-        <div>Input: <code>${step.action_input}</code></div>
-        <div class="step-observation">${step.observation}</div>
+        <div class="step-label">Action: ${esc(step.action)}</div>
+        <div>Input: <code>${esc(step.action_input)}</code></div>
+        <div class="step-observation">${esc(step.observation)}</div>
       </div>
     </div>`;
 }
 
-async function runQuery(question, approvedTools, container) {
-  const res = await fetch("/api/agent/run", {
-    method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({question, approved_tools: approvedTools})
-  });
-  const data = await res.json();
+async function runQuery(question, approvalId, container) {
+  const headers = {"Content-Type": "application/json"};
+  const key = document.getElementById("apiKey").value.trim();
+  if (key) headers["X-API-Key"] = key;
+
+  const body = {question};
+  if (approvalId) body.approval_id = approvalId;
+
+  let data;
+  try {
+    const res = await fetch("/api/agent/run", {method: "POST", headers, body: JSON.stringify(body)});
+    data = await res.json();
+    if (!res.ok) {
+      const detail = Array.isArray(data.detail) ? data.detail.map(d => d.msg).join("; ") : data.detail;
+      throw new Error(detail || `Request failed (${res.status})`);
+    }
+  } catch (e) {
+    container.innerHTML = `<div class="final-answer" style="color:#dc2626">Error: ${esc(e.message)}</div>`;
+    return;
+  }
 
   let html = (data.trajectory || []).map(stepHtml).join("");
 
@@ -108,24 +130,25 @@ async function runQuery(question, approvedTools, container) {
     html += `
       <div class="approval-box">
         <div class="step-label">⏸ Approval required</div>
-        <p>${data.message}</p>
-        <div class="btn-row">
-          <button onclick="approveAndRerun('${question.replace(/'/g, "\\'")}', '${data.pending_tool}', this)">Approve & continue</button>
-        </div>
+        <p>${esc(data.message)}</p>
+        <div class="btn-row"><button class="approve">Approve & continue</button></div>
       </div>`;
   } else if (data.status === "completed") {
-    html += `<div class="final-answer"><div class="step-label">Final Answer</div>${data.answer}</div>`;
+    html += `<div class="final-answer"><div class="step-label">Final Answer</div>${esc(data.answer)}</div>`;
   } else {
-    html += `<div class="final-answer" style="color:#dc2626">Stopped: ${data.status}</div>`;
+    html += `<div class="final-answer" style="color:#dc2626">Stopped: ${esc(data.status)}</div>`;
   }
+  html += `<div class="step-label" style="margin-top:8px">Mode: ${esc(data.mode)}</div>`;
 
   container.innerHTML = html;
-}
 
-async function approveAndRerun(question, tool, btn) {
-  const container = btn.closest(".run").querySelector(".run-steps");
-  container.innerHTML = '<span class="spinner"></span>Continuing...';
-  await runQuery(question, [tool], container);
+  const approve = container.querySelector(".approve");
+  if (approve) {
+    approve.onclick = () => {
+      container.innerHTML = '<span class="spinner"></span>Continuing...';
+      runQuery(question, data.approval_id, container);
+    };
+  }
 }
 
 async function ask() {
@@ -136,14 +159,12 @@ async function ask() {
   const log = document.getElementById("runsLog");
   const run = document.createElement("div");
   run.className = "card run";
-  run.innerHTML = `<div class="run-question">${question}</div><div class="run-steps"><span class="spinner"></span>Thinking...</div>`;
+  run.innerHTML = `<div class="run-question">${esc(question)}</div><div class="run-steps"><span class="spinner"></span>Thinking...</div>`;
   log.prepend(run);
   input.value = "";
 
-  const container = run.querySelector(".run-steps");
-  await runQuery(question, [], container);
+  await runQuery(question, null, run.querySelector(".run-steps"));
 }
 </script>
 </body>
 </html>
-

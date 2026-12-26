@@ -1,9 +1,11 @@
-﻿import json
+import json
 
 from app.tools import build_tool_descriptor
 from app.validation import validate_arguments
 
-PROTOCOL_VERSION = "2026-07-28"
+# Revisions reachable through the initialize handshake (mcp_types/version.py).
+SUPPORTED_PROTOCOL_VERSIONS = ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25")
+LATEST_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[-1]
 SERVER_INFO = {"name": "interview-prep-mcp", "version": "1.0.0"}
 
 PREP_NOTES = {
@@ -15,10 +17,12 @@ PREP_NOTES = {
               "wherever possible (e.g. 'reduced processing time by 40%').",
 }
 
+# Fictional sample data: none of these companies exist.
 COMPANY_INFO = {
-    "intellipaat": "Edtech company; historically used as a lead-generation/sales funnel "
-                   "disguised as interviews — approach with caution.",
-    "walmart": "Software Engineering Intern roles typically involve a 4-round interview process.",
+    "example robotics": "Fictional company. Its software internship has three interview rounds: "
+                        "an online coding test, a technical interview and a behavioral interview.",
+    "sample analytics": "Fictional company. Its data analyst process has two interview rounds: "
+                        "an SQL exercise and a case discussion.",
 }
 
 RESOURCE_DATA = {
@@ -61,7 +65,7 @@ TOOLS = [
     ),
     build_tool_descriptor(
         "get_company_info",
-        "Get known information/warnings about a target company.",
+        "Get sample interview-process notes about a company (entries are fictional).",
         {"company": {"type": "string"}},
         ["company"],
     ),
@@ -113,27 +117,46 @@ def failure(request_id, code: int, message: str, data=None) -> dict:
     return {"jsonrpc": "2.0", "id": request_id, "error": error}
 
 
-def handle_request(request: dict) -> dict:
+def handle_request(request: dict) -> dict | None:
+    """Handles one JSON-RPC message. Returns None for notifications."""
     request_id = request.get("id")
-    if request.get("jsonrpc") != "2.0" or "method" not in request:
+    if request.get("jsonrpc") != "2.0" or not isinstance(request.get("method"), str):
         return failure(request_id, -32600, "Invalid Request")
 
-    method = request["method"]
-    params = request.get("params", {})
+    # A message without an id is a notification (for example
+    # notifications/initialized) and must not be answered.
+    if "id" not in request:
+        return None
 
-    if method == "initialize" or method == "server/discover":
+    method = request["method"]
+    params = request.get("params")
+    if params is None:
+        params = {}
+    if not isinstance(params, dict):
+        return failure(request_id, -32602, "params must be an object")
+
+    if method == "initialize":
+        requested = params.get("protocolVersion")
         return success(request_id, {
-            "protocolVersion": PROTOCOL_VERSION,
-            "capabilities": {"tools": True, "resources": True},
+            "protocolVersion": requested if requested in SUPPORTED_PROTOCOL_VERSIONS else LATEST_PROTOCOL_VERSION,
+            "capabilities": {"tools": {}, "resources": {}},
             "serverInfo": SERVER_INFO,
         })
+
+    if method == "ping":
+        return success(request_id, {})
 
     if method == "tools/list":
         return success(request_id, {"tools": TOOLS})
 
     if method == "tools/call":
+        arguments = params.get("arguments")
+        if arguments is None:
+            arguments = {}
+        if not isinstance(arguments, dict):
+            return failure(request_id, -32602, "arguments must be an object")
         try:
-            result = call_tool(params.get("name"), params.get("arguments", {}))
+            result = call_tool(params.get("name"), arguments)
             return success(request_id, result)
         except LookupError as e:
             return failure(request_id, -32602, str(e))

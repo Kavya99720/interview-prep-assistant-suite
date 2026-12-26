@@ -1,4 +1,4 @@
-﻿"""
+"""
 Integration tests through the actual FastAPI app and HTTP layer —
 complements test_mcp.py's unit tests on the primitives themselves.
 Uses TestClient to verify the full request/response cycle, including
@@ -30,7 +30,7 @@ class TestMCPEndpointsIntegration:
         })
         result = response.json()["result"]
         assert result["serverInfo"]["name"] == "interview-prep-mcp"
-        assert result["capabilities"]["tools"] is True
+        assert result["capabilities"]["tools"] == {}
 
     def test_tools_list_returns_both_tools(self):
         response = client.post("/mcp/tools/list", json={
@@ -100,8 +100,15 @@ class TestMCPEndpointsIntegration:
     def test_company_info_case_insensitive(self):
         response = client.post("/mcp/tools/call", json={
             "jsonrpc": "2.0", "id": 10, "method": "tools/call",
-            "params": {"name": "get_company_info", "arguments": {"company": "WALMART"}},
+            "params": {"name": "get_company_info", "arguments": {"company": "EXAMPLE ROBOTICS"}},
         })
         result = response.json()["result"]
         assert result["isError"] is False
-        assert "4-round" in result["structuredContent"]["info"]
+        assert "three interview rounds" in result["structuredContent"]["info"]
+
+    def test_notification_gets_202_and_no_body(self):
+        response = client.post("/mcp/initialize", json={
+            "jsonrpc": "2.0", "method": "notifications/initialized",
+        })
+        assert response.status_code == 202
+        assert response.content == b""

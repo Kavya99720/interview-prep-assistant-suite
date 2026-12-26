@@ -9,6 +9,7 @@ from app.validation import validate_arguments
 from app.dispatch import dispatch_tool_call
 from app.resources import read_resource
 from app.server import handle_request, TOOLS
+from app.stdio_server import respond
 
 
 class TestProtocol:
@@ -122,3 +123,40 @@ class TestRequestLifecycle:
             "params": {"uri": "prep://does-not-exist"},
         })
         assert response["error"]["code"] == -32002
+
+
+class TestClientCompatibility:
+    def test_initialize_echoes_a_supported_version(self):
+        response = handle_request({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                                   "params": {"protocolVersion": "2025-06-18"}})
+        assert response["result"]["protocolVersion"] == "2025-06-18"
+
+    def test_initialize_offers_latest_for_an_unsupported_version(self):
+        response = handle_request({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                                   "params": {"protocolVersion": "1999-01-01"}})
+        assert response["result"]["protocolVersion"] == "2025-11-25"
+
+    def test_capabilities_are_objects(self):
+        response = handle_request({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
+        assert response["result"]["capabilities"] == {"tools": {}, "resources": {}}
+
+    def test_notification_has_no_response(self):
+        assert handle_request({"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
+
+    def test_ping(self):
+        assert handle_request({"jsonrpc": "2.0", "id": 2, "method": "ping"})["result"] == {}
+
+    def test_discover_is_not_claimed(self):
+        response = handle_request({"jsonrpc": "2.0", "id": 3, "method": "server/discover"})
+        assert response["error"]["code"] == -32601
+
+    def test_null_params_and_arguments(self):
+        response = handle_request({"jsonrpc": "2.0", "id": 4, "method": "tools/list", "params": None})
+        assert "result" in response
+        response = handle_request({"jsonrpc": "2.0", "id": 5, "method": "tools/call",
+                                   "params": {"name": "search_notes", "arguments": None}})
+        assert response["result"]["isError"] is True
+
+    def test_stdio_parse_error(self):
+        assert respond("{not json")["error"]["code"] == -32700
+        assert respond("[]")["error"]["code"] == -32600

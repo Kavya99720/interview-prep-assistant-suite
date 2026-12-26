@@ -1,0 +1,11 @@
+Networking cheat sheet used by the fictional Harbor Placement Cell.
+
+TCP sets up a connection with a three way handshake and retransmits lost segments, so data arrives complete and in order. UDP sends datagrams without a connection, which lowers delay and suits live video and games.
+
+DNS translates a domain name into an IP address. The browser checks its cache first, then asks a resolver, which may walk from the root servers down to the authoritative server.
+
+HTTP status codes are grouped by their first digit. Codes beginning with four signal a client error, and codes beginning with five signal a server error.
+
+HTTPS adds TLS on top of HTTP. The server presents a certificate, and both sides agree on a session key before any page data is sent.
+
+A load balancer spreads incoming requests across several servers and stops sending traffic to a server that fails its health check.

@@ -1,0 +1,11 @@
+Resume checklist from the fictional Harbor Placement Cell.
+
+A fresher's resume should fit on one page. Put education, skills and projects above extracurricular activities.
+
+Start each bullet with an action verb such as built, measured or automated. Follow the verb with the outcome, and give a number only if you can explain how it was measured.
+
+For every project, list the problem, the tools used and your own contribution. A recruiter should understand the project without opening the repository.
+
+Save the file as a PDF so the layout does not shift between computers. Name the file with your own name and the word resume.
+
+Do not include a photograph, date of birth or home address unless the application form asks for them. Ask a friend to proofread it aloud, because reading aloud catches missing words.

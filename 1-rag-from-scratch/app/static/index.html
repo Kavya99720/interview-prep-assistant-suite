@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -35,7 +35,7 @@
   .divider { display: flex; align-items: center; gap: 12px; margin: 16px 0; color: var(--muted); font-size: 0.8rem; }
   .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
 
-  textarea, input[type=text] { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); font-family: inherit; font-size: 0.9rem; background: var(--card); color: var(--text); }
+  textarea, input[type=text], input[type=password] { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); font-family: inherit; font-size: 0.9rem; background: var(--card); color: var(--text); }
   textarea { min-height: 80px; resize: vertical; }
   textarea:focus, input:focus { outline: none; border-color: var(--accent); }
 
@@ -70,6 +70,10 @@
     <h1>🎯 Interview Prep Assistant <span class="badge">RAG ENGINE</span></h1>
     <p>Upload your prep material (PDF, Word, or text) and ask questions. Every answer is grounded and cited — or it honestly says it doesn't know.</p>
   </header>
+
+  <div class="card">
+    <input type="password" id="apiKey" placeholder="API key (leave empty if the server runs with ALLOW_NO_AUTH=true)" autocomplete="off" onchange="refreshSources()">
+  </div>
 
   <div class="card">
     <h2><span class="step-num">1</span> Add prep documents</h2>
@@ -117,14 +121,31 @@ function setStatus(msg, cls) {
   el.className = "status-line" + (cls ? " " + cls : "");
 }
 
+function esc(value) {
+  return String(value).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+}
+
+async function api(url, options = {}) {
+  const headers = {...(options.headers || {})};
+  const key = document.getElementById("apiKey").value.trim();
+  if (key) headers["X-API-Key"] = key;
+  const res = await fetch(url, {...options, headers});
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const detail = Array.isArray(data.detail)
+      ? data.detail.map(d => `${d.loc.slice(1).join(".")}: ${d.msg}`).join("; ")
+      : data.detail;
+    throw new Error(detail || `Request failed (${res.status})`);
+  }
+  return data;
+}
+
 async function uploadFile(file) {
   setStatus(`Uploading ${file.name}...`);
   const formData = new FormData();
   formData.append("file", file);
   try {
-    const res = await fetch("/api/rag/upload", { method: "POST", body: formData });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || JSON.stringify(data));
+    const data = await api("/api/rag/upload", { method: "POST", body: formData });
     setStatus(`✓ ${file.name} — extracted ${data.extracted_chars.toLocaleString()} characters, indexed ${data.chunks_added} chunk(s).`, "ok");
     refreshSources();
   } catch (e) {
@@ -138,12 +159,10 @@ async function ingestPastedText() {
   if (!text.trim()) { setStatus("Paste some text first.", "error"); return; }
   setStatus("Indexing...");
   try {
-    const res = await fetch("/api/rag/ingest", {
+    const data = await api("/api/rag/ingest", {
       method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({text, source})
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(JSON.stringify(data));
     setStatus(`✓ Indexed ${data.chunks_added} chunk(s) from "${source}".`, "ok");
     document.getElementById("pasteText").value = "";
     refreshSources();
@@ -153,14 +172,19 @@ async function ingestPastedText() {
 }
 
 async function refreshSources() {
-  const res = await fetch("/api/rag/sources");
-  const data = await res.json();
   const el = document.getElementById("sourcesList");
+  let data;
+  try {
+    data = await api("/api/rag/sources");
+  } catch (e) {
+    el.innerHTML = `<span class="empty-hint">${esc(e.message)}</span>`;
+    return;
+  }
   if (!data.sources || data.sources.length === 0) {
     el.innerHTML = '<span class="empty-hint">No documents added yet.</span>';
     return;
   }
-  el.innerHTML = data.sources.map(s => `<span class="source-chip">📄 ${s}</span>`).join("");
+  el.innerHTML = data.sources.map(s => `<span class="source-chip">📄 ${esc(s)}</span>`).join("");
 }
 
 async function ask() {
@@ -171,24 +195,23 @@ async function ask() {
 
   const item = document.createElement("div");
   item.className = "qa-item";
-  item.innerHTML = `<div class="qa-question">${question}</div><div class="qa-answer"><span class="spinner"></span>Thinking...</div>`;
+  item.innerHTML = `<div class="qa-question">${esc(question)}</div><div class="qa-answer"><span class="spinner"></span>Thinking...</div>`;
   log.prepend(item);
   input.value = "";
 
   try {
-    const res = await fetch("/api/rag/query", {
+    const data = await api("/api/rag/query", {
       method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({question})
     });
-    const data = await res.json();
     const isAbstain = data.answer.includes("I don't know");
-    const citations = (data.citations || []).map(c => `<span class="citation">${c}</span>`).join("");
+    const citations = (data.citations || []).map(c => `<span class="citation">${esc(c)}</span>`).join("");
     const scoreInfo = (data.retrieved && data.retrieved.length)
-      ? `<div class="meta">Top match: ${data.retrieved[0].id} (score ${data.retrieved[0].score})</div>` : "";
+      ? `<div class="meta">Top match: ${esc(data.retrieved[0].id)} (score ${data.retrieved[0].score})</div>` : "";
     item.querySelector(".qa-answer").innerHTML =
-      `<span class="${isAbstain ? 'abstain' : ''}">${data.answer}</span>${citations}${scoreInfo}`;
+      `<span class="${isAbstain ? 'abstain' : ''}">${esc(data.answer)}</span>${citations}${scoreInfo}<div class="meta">Mode: ${esc(data.mode)}</div>`;
   } catch (e) {
-    item.querySelector(".qa-answer").innerHTML = `<span style="color:#dc2626">Error: ${e.message}</span>`;
+    item.querySelector(".qa-answer").innerHTML = `<span style="color:#dc2626">Error: ${esc(e.message)}</span>`;
   }
 }
 
