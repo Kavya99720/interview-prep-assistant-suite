@@ -1,38 +1,59 @@
-# AI Placement & Interview Prep Assistant
+# Interview Prep Assistant
 
-Three small agentic-system components written from first principles, around one use case: preparing for placements and interviews. Each is an independent FastAPI service. They do not call each other.
+One FastAPI application that combines three parts built from first principles, around one use case: preparing for placements and interviews.
 
-| Service | What it does | Main routes |
+| Part | What it does | Where |
 |---|---|---|
-| **1. RAG from scratch** | Answers questions from your own prep notes with citations, or says it doesn't know | /api/rag/ingest, /upload, /query, /evaluate |
-| **2. ReAct agent from scratch** | Thought, Action, Observation loop over small tools, with an approval step for one of them | /api/agent/run, /evaluate |
-| **3. MCP server from scratch** | Two tools and one resource over JSON-RPC 2.0, on stdio and a demo HTTP console | python -m app.stdio_server, /mcp/* |
+| **RAG** | Answers questions from notes you load, with citations, or says it does not know | `/api/rag/*`, `app/rag` |
+| **ReAct agent** | Thought, Action, Observation loop over small tools; one tool needs an approval step | `/api/agent/*`, `app/agent` |
+| **MCP server** | Two tools and one resource over JSON-RPC 2.0, on stdio and a demo HTTP console | `/mcp/*`, `app/mcp_server` |
 
-Services 1 and 2 use a Groq LLM when GROQ_API_KEY is set and a deterministic fallback otherwise. Their responses say which in a "mode" field. All company and study-group names in sample data are fictional.
+The parts share one note index. Documents you load through the RAG part are what the MCP `search_notes` tool searches, and the agent has a `search_notes` tool that asks the MCP server. So one question can go agent, MCP, RAG:
 
-## Run a service
+    "What do my notes say about quantifying impact?"
+      -> agent picks search_notes
+      -> MCP tools/call search_notes
+      -> RAG index returns the best passages with their chunk ids
 
-Python 3.13. Each folder is self-contained:
+The RAG answer and the agent use a Groq LLM when `GROQ_API_KEY` is set and a deterministic fallback otherwise. Responses say which in a `mode` field. All company and study-group names in the sample data are fictional.
 
-    cd 1-rag-from-scratch          # or 2-react-agent-from-scratch, 3-mcp-server-from-scratch
+## Run it
+
+Python 3.13.
+
     pip install -r requirements.txt
+    copy .env.example .env        (Windows; use cp on Linux or macOS)
     uvicorn app.main:app --reload
 
-Open http://127.0.0.1:8000/ for the web page or /docs for Swagger. Run one at a time, or give each its own --port.
+Open http://127.0.0.1:8000/ for the three consoles, or /docs for Swagger. In `.env` set `API_KEY` to a long random value (send it as the `X-API-Key` header, or type it into the console), or set `ALLOW_NO_AUTH=true` for local use. Set `LOAD_SAMPLE_NOTES=true` to start with three short sample notes.
 
-For services 1 and 2, first copy .env.example to .env. The API routes need an X-API-Key header matching RAG_API_KEY or AGENT_API_KEY, unless ALLOW_NO_AUTH=true. The service 3 console has no authentication.
+For an MCP client that launches servers as subprocesses (stdio, no API key; loads the sample notes unless `LOAD_SAMPLE_NOTES=false`):
+
+    python -m app.mcp_server.stdio_server
+
+The HTTP routes under `/mcp` exist for the web console. They are not the MCP Streamable HTTP transport, so do not point an MCP client at them.
+
+## Layout
+
+    app/main.py        the one application
+    app/rag/           chunking, TF-IDF retrieval, citation check, generation
+    app/agent/         ReAct loop, tools, approvals, rule-based fallback
+    app/mcp_server/    JSON-RPC handling, tools, resources, stdio transport
+    app/shared/        settings and the API key check
+    tests/             one suite for everything
+    eval/              rag, agent and e2e evaluations, with results
+    docs/              testing notes and evaluation notes
 
 ## Tests
 
-With the three requirements.txt files installed:
+    pip install -r requirements-dev.txt
+    python -m pytest -q -rs
 
-    python run_tests.py
-
-It runs pytest -q in each folder and fails if any suite fails. Tests do not call an LLM. The MCP real-client test is separate and needs its own virtual environment; see 3-mcp-server-from-scratch/README.md. CI (.github/workflows/ci.yml) runs all of it on Python 3.13 and treats a skipped test as a failure.
+No test calls an LLM. The suite includes a test that starts the stdio server and talks to it with the official MCP Python SDK client. CI (`.github/workflows/ci.yml`) runs the suite on Python 3.13 and fails on any skipped test.
 
 ## Measured results
 
-Nothing below uses an LLM. Evaluation figures are copied from the results files in each eval/results/ folder. Test results are as pytest reported them.
+Nothing here uses an LLM. Evaluation figures are copied from the results files under `eval/`. How each question set was written, and what that means for how far to trust it, is in `docs/evaluation.md`.
 
 **RAG retrieval** (TF-IDF, 12 chunks, 15 questions per split, threshold 0.05; random ranking in brackets)
 
@@ -44,59 +65,41 @@ Nothing below uses an LLM. Evaluation figures are copied from the results files 
 | Unanswerable rejected by the threshold | 1/3 | 1/3 |
 | Answerable wrongly rejected | 0/12 | 0/12 |
 
-The threshold is a weak guard: unanswerable questions that share words with the notes still retrieve chunks. The model's "I don't know" and the citation check are not measured.
+**Agent tool selection** (rule-based fallback only, 10 questions per split): tool and exact input 10/10 on dev and 9/10 on heldout. The rules were fixed against the dev failures, and the heldout set is not fully blind.
 
-**Agent tool selection** (rule-based fallback only, 10 questions per split)
-
-| Measure | Dev | Heldout |
-|---|---|---|
-| Tool and exact input | 10/10 | 9/10 |
-
-The rules were fixed against the dev failures, so the dev figure only shows those fixes. The heldout miss is a question phrased without the word "eligible". The LLM mode was not evaluated.
-
-**Tests and other checks**
+**End to end** (agent, MCP, RAG; answerable and not-covered questions): the agent called the notes tool exactly once on every question (8/8 dev, 12/12 heldout). The expected passage was returned for 5/6 answerable dev questions and 10/10 answerable heldout questions. None of the 4 not-covered questions (2 dev, 2 heldout) was answered with "no matching notes". The agent's answer is the top 3 of 12 chunks, so a random pick would contain the expected passage about 25% of the time. The heldout set was written after the dev results were seen and is not fully blind. Details: eval/e2e/results/.
 
 | Check | Result |
 |---|---|
-| 1-rag test suite | 35 passed |
-| 2-react test suite | 67 passed |
-| 3-mcp real client (official MCP Python SDK over stdio: initialize, list tools, call a tool, read a resource) | 2 passed |
-| 3-mcp main test suite | not yet run |
+| Test suite | 160 passed (RAG 35, agent 72, MCP 49 including 2 real-client, e2e question files 4) |
+| End-to-end evaluation | run once on dev and once on heldout (eval/e2e/results/) |
 | CI | not yet run |
-| LLM modes of services 1 and 2 | not yet run |
+| LLM modes (RAG answers, agent steps) | not yet run |
 | Docker | not yet run |
-
-To rerun an evaluation, from inside the service folder:
-
-    python -m eval.run_eval --split dev
-
-Heldout runs take --confirm-final (RAG also --min-score) and refuse to run twice without --force.
 
 ## Limitations
 
 **Evaluation**
-- The sets are very small (30 retrieval questions, 20 agent questions). They are smoke measurements, not benchmarks.
-- The retrieval questions and documents were written together, by an author who had read the code.
-- The agent's dev results are not independent evidence, and its heldout set is not fully blind (2-react-agent-from-scratch/eval/README.md).
-- The retrieval corpus is six short documents; these figures say nothing about a larger one.
+- The sets are very small. They are smoke measurements, not benchmarks, and one question moves a rate by several points.
+- The questions and documents were written by authors who had read the code, and the corpus is six short documents.
+- The agent's dev results are not independent evidence, and its heldout and end-to-end heldout sets are not fully blind.
 - LLM answer quality and LLM tool selection are not measured at all.
-- The MCP real-client result covers one SDK over stdio. Claude Desktop and the HTTP endpoints are not shown to work as MCP connections.
+- The MCP real-client test covers one SDK over stdio. Claude Desktop and the HTTP routes are not shown to work as MCP connections.
 
 **Security**
-- The API key is one shared secret. There are no users, rate limits or TLS.
+- One shared API key: no users, rate limits or TLS. The stdio server has no key check.
 - The agent's approval step is a demo gate: the caller who asks can also approve.
 - Prompt delimiters reduce, but do not prevent, prompt injection from uploaded documents.
 - The upload size limit is applied after the request body has been received.
 
 **Function**
-- All state is in memory: documents and pending approvals are lost on restart, and everyone with the key shares them.
-- Retrieval is TF-IDF, so it matches words, not meaning. embeddings.py in service 1 is an unused teaching primitive.
+- All state is in memory: documents and pending approvals are lost on restart, and everyone with the key shares them. The HTTP app and the stdio server are separate processes with separate indexes.
+- Retrieval is TF-IDF, so it matches words, not meaning. The relevance threshold is weak: unrelated questions that share common words still retrieve chunks, and the agent's notes search then returns them.
+- `app/rag/embeddings.py` and `app/agent/loop.py` are unused teaching primitives.
 - Citation checking confirms a cited chunk was retrieved, not that it supports the claim.
-- run_react_loop in service 2 is a teaching primitive; the live agent has its own loop.
-- The agent's fallback only handles questions that match its keyword rules; an eligibility question without the word "eligible" is missed.
-- The MCP server implements a subset of the protocol (no 2026-07-28 stateless revision, no prompts). Its HTTP routes are not the MCP Streamable HTTP transport.
-- Dependency versions are only partly pinned.
+- The agent's fallback only handles questions that match its keyword rules, including a cue such as "my notes" for notes questions.
+- The MCP server implements a subset of the protocol (no prompts, no stateless 2026 revision).
 
-## Notes
+## More
 
-Each service has a TESTING_NOTES.md describing problems found while building it.
+`docs/testing-notes.md` lists the real bugs found and what guards against them. `docs/evaluation.md` describes the three evaluations.

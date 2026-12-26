@@ -1,0 +1,142 @@
+[
+ {
+  "id": "e01",
+  "split": "dev",
+  "source": "array-patterns",
+  "question": "According to my notes, how do I handle longest substring problems?",
+  "key_phrase": "sliding window"
+ },
+ {
+  "id": "e02",
+  "split": "dev",
+  "source": "database-basics",
+  "question": "What do my notes say about the four ACID guarantees?",
+  "key_phrase": "atomicity, consistency, isolation and durability"
+ },
+ {
+  "id": "e03",
+  "split": "dev",
+  "source": "operating-systems",
+  "question": "In my notes, what is virtual memory?",
+  "key_phrase": "illusion of a large contiguous address space"
+ },
+ {
+  "id": "e04",
+  "split": "dev",
+  "source": "networking",
+  "question": "What do my notes say about how HTTPS protects a page?",
+  "key_phrase": "both sides agree on a session key"
+ },
+ {
+  "id": "e05",
+  "split": "dev",
+  "source": "behavioral",
+  "question": "Check my notes: what should I say about a disagreement with a teammate?",
+  "key_phrase": "how you listened"
+ },
+ {
+  "id": "e06",
+  "split": "dev",
+  "source": "resume-guide",
+  "question": "My notes mention bullets: which kind of word should open each one?",
+  "key_phrase": "action verb"
+ },
+ {
+  "id": "e07",
+  "split": "dev",
+  "source": null,
+  "question": "What do my notes say about training a transformer language model?",
+  "key_phrase": null
+ },
+ {
+  "id": "e08",
+  "split": "dev",
+  "source": null,
+  "question": "Do my notes explain how to price a freelance project?",
+  "key_phrase": null
+ },
+ {
+  "id": "e09",
+  "split": "heldout",
+  "source": "array-patterns",
+  "question": "What do my notes say about the first step in a mock round?",
+  "key_phrase": "brute force answer first"
+ },
+ {
+  "id": "e10",
+  "split": "heldout",
+  "source": "array-patterns",
+  "question": "According to my notes, when must the input already be sorted?",
+  "key_phrase": "confirm with the interviewer that the input is sorted"
+ },
+ {
+  "id": "e11",
+  "split": "heldout",
+  "source": "database-basics",
+  "question": "What do my notes say about how to prevent a deadlock?",
+  "key_phrase": "acquiring locks in a consistent order"
+ },
+ {
+  "id": "e12",
+  "split": "heldout",
+  "source": "database-basics",
+  "question": "Check my notes: why do updates get slower when a table has many indexes?",
+  "key_phrase": "every index must be maintained"
+ },
+ {
+  "id": "e13",
+  "split": "heldout",
+  "source": "operating-systems",
+  "question": "What do my notes say about the cure for thrashing?",
+  "key_phrase": "reducing the number of running processes"
+ },
+ {
+  "id": "e14",
+  "split": "heldout",
+  "source": "operating-systems",
+  "question": "According to my notes, who must release a mutex?",
+  "key_phrase": "the thread that locked it"
+ },
+ {
+  "id": "e15",
+  "split": "heldout",
+  "source": "networking",
+  "question": "In my notes, what is the job of a load balancer health check?",
+  "key_phrase": "stops sending traffic to a server that fails"
+ },
+ {
+  "id": "e16",
+  "split": "heldout",
+  "source": "networking",
+  "question": "What do my notes say about a TCP connection setup?",
+  "key_phrase": "three way handshake"
+ },
+ {
+  "id": "e17",
+  "split": "heldout",
+  "source": "behavioral",
+  "question": "What do my notes say about questions I should prepare for the interviewer?",
+  "key_phrase": "two questions ready"
+ },
+ {
+  "id": "e18",
+  "split": "heldout",
+  "source": "resume-guide",
+  "question": "According to my notes, how should the resume file be named?",
+  "key_phrase": "your own name and the word resume"
+ },
+ {
+  "id": "e19",
+  "split": "heldout",
+  "source": null,
+  "question": "What do my notes say about configuring a firewall rule set?",
+  "key_phrase": null
+ },
+ {
+  "id": "e20",
+  "split": "heldout",
+  "source": null,
+  "question": "Do my notes cover how to answer salary expectation questions?",
+  "key_phrase": null
+ }
+]
